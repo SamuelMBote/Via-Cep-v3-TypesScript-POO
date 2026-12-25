@@ -154,8 +154,20 @@ export default class SearchFormController {
     this.dataTable?.rows.add(items).draw()
   }
 
-  private verInfoItemDataTable(cep: CEP['cep'], rowIndex: number) {
+  private verInfoItemDataTable(data: CEP) {
+    Swal.fire({
+      html: `<ul>
+            <li><strong>CEP</strong>: ${data.cep}</li>
+            <li><strong>Logradouro</strong>: ${data.logradouro}</li>
+            <li><strong>Complemento</strong>: ${data.complemento}</li>
+            <li><strong>Unidade</strong>: ${data.unidade}</li>
+            <li><strong>Bairro</strong>: ${data.bairro}</li>
+            <li><strong>Localidade</strong>: ${data.localidade}</li>
+            <li><strong>UF</strong>: ${data.uf} - ${data.estado}</li>
+            <li><strong>Região</strong>: ${data.regiao}</li>
 
+            </ul>`
+    });
   }
   private async init() {
 
@@ -195,29 +207,23 @@ export default class SearchFormController {
     const dataTableOptions = this.dataTableOptions(listaAtual)
     this.dataTable = this.createDataTable('#lista_ceps', dataTableOptions);
     this.dataTable.on('click', (event) => {
-      const button = event.target?.closest('button[data-action]');
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const button = target.closest<HTMLButtonElement>('button[data-action]');
       if (!button) return;
 
       const action = button.dataset.action;
-      const row = this.dataTable?.row(event.target?.closest('tr'));
+      const tr = button.closest<HTMLTableRowElement>('tr');
+
+      if (!tr) return;
+
+      const row = this.dataTable?.row(tr);
       const data = row?.data();
       if (!data) return;
 
       switch (action) {
         case 'info':
-          Swal.fire({
-            html: `<ul>
-            <li><strong>CEP</strong>: ${data.cep}</li>
-            <li><strong>Logradouro</strong>: ${data.logradouro}</li>
-            <li><strong>Complemento</strong>: ${data.complemento}</li>
-            <li><strong>Unidade</strong>: ${data.unidade}</li>
-            <li><strong>Bairro</strong>: ${data.bairro}</li>
-            <li><strong>Localidade</strong>: ${data.localidade}</li>
-            <li><strong>UF</strong>: ${data.uf} - ${data.estado}</li>
-            <li><strong>Região</strong>: ${data.regiao}</li>
-
-            </ul>`
-          });
+          this.verInfoItemDataTable(data)
           break;
 
         case 'remover':
