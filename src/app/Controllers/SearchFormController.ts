@@ -8,6 +8,7 @@ import DataTable, { Api, type Options } from "datatables.net-dt";
 import type CEP from "../Support/CEP";
 import RadioForm from "../Support/RadioForm";
 import DivElement from "../Support/DivElement";
+import type LocalStorageService from "../Services/LocalStorageService";
 
 export default class SearchFormController {
   private ufSelect: SelectForm = new SelectForm('#uf', []);
@@ -23,7 +24,7 @@ export default class SearchFormController {
   private containerBuscaPorEndereco: DivElement = new DivElement('#containerBuscaPorEndereco')
   private containerBuscaPorCEP: DivElement = new DivElement('#containerBuscaPorCEP')
 
-  constructor(private apiIBGE: IBGEClientService, private apiViaCEP: ViaCepClientService) {
+  constructor(private apiIBGE: IBGEClientService, private apiViaCEP: ViaCepClientService, private localStorageService: LocalStorageService) {
     this.init();
 
   }
@@ -91,7 +92,17 @@ export default class SearchFormController {
     try {
       const { cep } = this.getFiltroBuscaCEP()
       const data = await this.apiViaCEP.getEnderecoPorCEP(cep)
-      this.addItemDataTable(data)
+      if (!data) {
+        console.log('CEP já existente na lista local, não será adicionado novamente')
+        Swal.fire({
+          title: 'Sucesso!',
+          icon: 'success',
+          text: 'CEP já existente na lista local, não será adicionado novamente'
+        })
+      }
+      if (data) {
+        this.addItemDataTable(data)
+      }
     } catch (error) {
       if (error instanceof Error) {
         Swal.fire({
@@ -111,10 +122,7 @@ export default class SearchFormController {
     return new DataTable(id, options)
   }
 
-  private buscaListaLocal() {
-    const local_lista_ceps = localStorage.getItem('lista_ceps')
-    return local_lista_ceps ? JSON.parse(local_lista_ceps) as Array<CEP> : [] as Array<CEP>
-  }
+
   private dataTableOptions(data?: Array<CEP>): Options {
     return {
       data,
@@ -127,7 +135,8 @@ export default class SearchFormController {
         { data: 'uf', title: 'UF' },
         {
           data: null, title: 'Ações', render: () => {
-            return '<div class="flex gap-2"><button class="border rounded-lg p-2 font-bold border-emerald-700 text-emerald-700 hover:bg-emerald-700 hover:text-white hover:cursor-pointer pointer-events-auto"> + </button> <button class="border border-red-600 text-red-600 bg-white  hover:bg-red-600  hover:text-white font-bold rounded-lg p-2 hover:cursor-pointer pointer-events-auto"> x </button></div>'
+
+            return '<div class="flex gap-2"><button data-action="info" class="border rounded-lg p-2 font-bold border-emerald-700 text-emerald-700 hover:bg-emerald-700 hover:text-white hover:cursor-pointer pointer-events-auto"> + </button> <button data-action="remover" class="border border-red-600 text-red-600 bg-white  hover:bg-red-600  hover:text-white font-bold rounded-lg p-2 hover:cursor-pointer pointer-events-auto"> x </button></div>'
           }
         }
       ]
@@ -135,7 +144,7 @@ export default class SearchFormController {
   }
   private limpaDataTableListaLocal() {
     this.dataTable?.clear().draw()
-    localStorage.removeItem('lista_ceps')
+    this.localStorageService.removeListaCEPs()
   }
 
   private addItemDataTable(item: CEP) {
@@ -143,6 +152,10 @@ export default class SearchFormController {
   }
   private addItemsDataTable(items: Array<CEP>) {
     this.dataTable?.rows.add(items).draw()
+  }
+
+  private verInfoItemDataTable(cep: CEP['cep'], rowIndex: number) {
+
   }
   private async init() {
 
@@ -178,9 +191,41 @@ export default class SearchFormController {
     this.atualizarBotao.addOnClick(() => {
       console.log('atualizou')
     })
-    const listaAtual = this.buscaListaLocal();
+    const listaAtual = this.localStorageService.getListaCEPs();
     const dataTableOptions = this.dataTableOptions(listaAtual)
     this.dataTable = this.createDataTable('#lista_ceps', dataTableOptions);
+    this.dataTable.on('click', (event) => {
+      const button = event.target?.closest('button[data-action]');
+      if (!button) return;
 
+      const action = button.dataset.action;
+      const row = this.dataTable?.row(event.target?.closest('tr'));
+      const data = row?.data();
+      if (!data) return;
+
+      switch (action) {
+        case 'info':
+          Swal.fire({
+            html: `<ul>
+            <li><strong>CEP</strong>: ${data.cep}</li>
+            <li><strong>Logradouro</strong>: ${data.logradouro}</li>
+            <li><strong>Complemento</strong>: ${data.complemento}</li>
+            <li><strong>Unidade</strong>: ${data.unidade}</li>
+            <li><strong>Bairro</strong>: ${data.bairro}</li>
+            <li><strong>Localidade</strong>: ${data.localidade}</li>
+            <li><strong>UF</strong>: ${data.uf} - ${data.estado}</li>
+            <li><strong>Região</strong>: ${data.regiao}</li>
+
+            </ul>`
+          });
+          break;
+
+        case 'remover':
+          this.localStorageService.removeCEP(data.cep)
+          row?.remove().draw(false);
+          break;
+      }
+
+    })
   }
 }

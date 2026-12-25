@@ -1,5 +1,6 @@
 import SearchFormController from "./Controllers/SearchFormController";
 import IBGEClientService from "./Services/IBGEClientService";
+import LocalStorageService from "./Services/LocalStorageService";
 import ViaCepClientService from "./Services/ViaCepClientService";
 
 export default class App {
@@ -19,7 +20,7 @@ export default class App {
   }
 
   public async run(): Promise<void> {
-    new SearchFormController(new IBGEClientService(), new ViaCepClientService());
+    new SearchFormController(new IBGEClientService(new LocalStorageService()), new ViaCepClientService(new LocalStorageService()), new LocalStorageService());
 
   }
 }
