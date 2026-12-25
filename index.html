@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>Consulta de CEP e endereços</title>
+  </head>
+  <body>
+    <main id="app" class="min-h-screen bg-green-700 text-white">
+      <section
+        aria-labelledby="searchTitle"
+        class="container mx-auto flex flex-col items-center gap-6 px-4 py-10"
+      >
+        <h1 id="searchTitle" class="text-2xl font-bold">
+          Consulta de CEP e endereços
+        </h1>
+
+        <fieldset id="formSearchType" class="flex flex-wrap gap-4">
+          <legend class="mb-2 font-mono">Como deseja realizar a busca?</legend>
+          <label for="porEndereco" class="cursor-pointer">
+            <input
+              type="radio"
+              name="tipoBusca"
+              id="porEndereco"
+              value="endereco"
+              checked
+            />
+            Buscar por endereço
+          </label>
+          <label for="porCEP" class="cursor-pointer">
+            <input type="radio" name="tipoBusca" id="porCEP" value="cep" />
+            Buscar por CEP
+          </label>
+        </fieldset>
+
+        <div class="w-full max-w-4xl">
+          <div id="containerBuscaPorEndereco" class="w-full">
+            <form
+              id="formSearchByAddress"
+              class="flex flex-col gap-4 rounded-xl border border-white p-4 md:flex-row md:items-end"
+            >
+              <div class="flex w-full flex-col">
+                <label for="UF" class="mb-2 font-mono"
+                  >Selecione o estado</label
+                >
+                <select
+                  name="uf"
+                  id="uf"
+                  required
+                  class="w-full rounded-lg border-2 bg-white p-1 text-gray-900"
+                >
+                  <option value="" disabled selected>
+                    Selecione uma opção
+                  </option>
+                </select>
+              </div>
+
+              <div class="flex w-full flex-col">
+                <label for="cidades" class="mb-2 font-mono"
+                  >Selecione a cidade</label
+                >
+                <select
+                  name="cidades"
+                  id="cidades"
+                  required
+                  class="w-full rounded-lg border-2 bg-white p-1 text-gray-900"
+                >
+                  <option value="" disabled selected>
+                    Selecione uma opção
+                  </option>
+                </select>
+              </div>
+
+              <div class="flex w-full flex-col">
+                <label for="buscaPorLogradouro" class="mb-2 font-mono"
+                  >Digite o endereço</label
+                >
+                <input
+                  type="text"
+                  id="buscaPorLogradouro"
+                  name="buscaPorLogradouro"
+                  required
+                  autocomplete="street-address"
+                  class="rounded-lg border-2 bg-white p-1 text-gray-900"
+                  placeholder="Ex.: Avenida Paulista"
+                />
+              </div>
+
+              <button
+                type="button"
+                id="botaoBuscaEndereco"
+                class="rounded-lg border border-white px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-emerald-700 focus:ring-2 focus:ring-emerald-600/30 focus:outline-none hover:cursor-pointer pointer-events-auto"
+              >
+                Buscar
+              </button>
+            </form>
+          </div>
+
+          <div id="containerBuscaPorCEP" class="hidden w-full">
+            <form
+              id="formSearchByCEP"
+              class="flex flex-col gap-4 rounded-xl border border-white p-4 sm:flex-row sm:items-end"
+            >
+              <div class="flex w-full flex-col">
+                <label for="searchByCEP" class="mb-2 font-mono"
+                  >Digite o CEP</label
+                >
+                <input
+                  type="text"
+                  id="buscaPorCEP"
+                  name="buscaPorCEP"
+                  required
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="9"
+                  pattern="[0-9]{5}-?[0-9]{3}"
+                  class="rounded-lg border-2 bg-white p-1 text-gray-900"
+                  placeholder="00000-000"
+                />
+              </div>
+
+              <button
+                type="button"
+                id="botaoBuscaCEP"
+                class="rounded-lg border border-white px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white hover:text-emerald-700 focus:ring-2 focus:ring-emerald-600/30 focus:outline-none hover:cursor-pointer pointer-events-auto"
+              >
+                Buscar
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+      <section></section>
+      <section
+        id="searchResults"
+        aria-labelledby="resultsTitle"
+        aria-live="polite"
+        class="container mx-auto px-4 pb-10"
+      >
+        <div
+          class="overflow-hidden rounded-2xl border border-emerald-200 bg-white text-slate-700 shadow-xl shadow-emerald-950/15"
+        >
+          <div class="border-b border-slate-200 px-5 py-4 sm:px-6">
+            <div class="flex items-center justify-between gap-4">
+              <h2 id="resultsTitle" class="text-xl font-bold text-slate-900">
+                Resultados da busca
+              </h2>
+              <div>
+                <button
+                  type="button"
+                  id="atualizar"
+                  name="atualizar"
+                  class="shrink-0 rounded-lg border border-emerald-700 px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-700 hover:text-white focus:ring-2 focus:ring-emerald-600/30 focus:outline-none hover:cursor-pointer pointer-events-auto"
+                >
+                  Atualizar
+                </button>
+                <button
+                  type="button"
+                  id="limpar"
+                  name="limpar"
+                  class="shrink-0 rounded-lg border border-emerald-700 px-3 py-1.5 text-sm font-semibold text-emerald-700 transition-colors hover:bg-emerald-700 hover:text-white focus:ring-2 focus:ring-emerald-600/30 focus:outline-none hover:cursor-pointer pointer-events-auto"
+                >
+                  Limpar
+                </button>
+              </div>
+            </div>
+            <p class="mt-1 text-sm text-slate-500">
+              Consulte os CEPs encontrados e seus respectivos locais.
+            </p>
+          </div>
+          <div class="min-w-0 p-3 sm:p-6">
+            <table
+              id="lista_ceps"
+              style="width: 100%"
+              class="w-full text-left text-xs text-slate-600 sm:text-sm [&_tbody_tr]:border-b [&_tbody_tr]:border-slate-100 [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-emerald-50/70 [&_td]:px-2 [&_td]:py-3 [&_td]:break-words sm:[&_td]:px-4 sm:[&_td]:py-3.5 [&_th]:break-words [&_th]:px-2 [&_th]:py-3 sm:[&_th]:whitespace-nowrap sm:[&_th]:px-4 sm:[&_th]:py-3.5 [&_thead]:bg-emerald-700 [&_thead]:text-[0.65rem] [&_thead]:font-semibold [&_thead]:tracking-normal [&_thead]:text-white [&_thead]:uppercase sm:[&_thead]:text-xs sm:[&_thead]:tracking-wider"
+            >
+              <thead></thead>
+              <tbody class="divide-y divide-slate-100 bg-white"></tbody>
+              <tfoot></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
