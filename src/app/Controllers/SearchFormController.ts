@@ -185,7 +185,6 @@ export default class SearchFormController {
         this.containerBuscaPorEndereco.removeClass('hidden')
       }
     })
-    await this.setUFSelectOption();
     this.ufSelect.addOnChange(async (ufId) => {
       await this.setCidadeSelectOption(ufId);
     })
@@ -233,5 +232,16 @@ export default class SearchFormController {
       }
 
     })
+
+    try {
+      await this.setUFSelectOption();
+    } catch (error) {
+      console.error(error);
+      void Swal.fire({
+        title: 'Não foi possível carregar os estados',
+        icon: 'error',
+        text: 'A busca por endereço está indisponível. Você pode continuar buscando por CEP e consultando os resultados salvos.'
+      });
+    }
   }
 }
