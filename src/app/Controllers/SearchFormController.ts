@@ -64,7 +64,7 @@ export default class SearchFormController {
     if (!cidade) {
       throw new Error('Para buscar por endereço insira uma Cidade')
     }
-    const logradouro = this.logradouroInput.getValue();
+    const logradouro = this.logradouroInput.getValue().trim();
     if (!logradouro) {
       throw new Error('Para buscar por endereço insira uma rua')
     }
@@ -73,17 +73,23 @@ export default class SearchFormController {
     }
   }
   public getFiltroBuscaCEP() {
-    const cep = this.cepInput.getValue();
+    const cep = this.cepInput.getValue().trim();
     if (!cep) {
       throw new Error('Para buscar insira um cep')
     }
-    return {
-
-      cep
+    if (!/^\d{5}-?\d{3}$/.test(cep)) {
+      throw new Error('Informe um CEP com oito dígitos, no formato 00000000 ou 00000-000');
     }
+    return { cep }
+  }
+
+  private validaFormulario(id: string): boolean {
+    const form = document.getElementById(id);
+    return form instanceof HTMLFormElement && form.reportValidity();
   }
 
   private async getCEPPorEndereco() {
+    if (!this.validaFormulario('formSearchByAddress')) return;
     try {
       const { cidade, uf, logradouro } = this.getFiltroBuscaEndereco()
       const data = await this.apiViaCEP.getCEPPorEndereco(uf, cidade, logradouro)
@@ -102,6 +108,7 @@ export default class SearchFormController {
 
   }
   private async getEnderecoPorCEP() {
+    if (!this.validaFormulario('formSearchByCEP')) return;
     try {
       const { cep } = this.getFiltroBuscaCEP()
       const data = await this.apiViaCEP.getEnderecoPorCEP(cep)
