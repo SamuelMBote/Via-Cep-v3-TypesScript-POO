@@ -1,5 +1,5 @@
 import APIRequestException from "../Exceptions/APIRequestException";
-import type CEP from "../Support/CEP";
+import CEP from "../Support/CEP";
 import APIClientService from "./APIClientService";
 import type LocalStorageService from "./LocalStorageService";
 
@@ -14,16 +14,22 @@ export default class ViaCepClientService extends APIClientService {
     if (response.status !== 200) {
       throw new APIRequestException(response.status, 'CEP não encontrado');
     }
-    const data: CEP = await response.json();
+    const data: unknown = await response.json();
+    if (!CEP.isValid(data)) {
+      throw new APIRequestException(response.status, 'CEP não encontrado ou resposta inválida');
+    }
     return this.salvaERetornaCEP(data);
   }
 
   public async getCEPPorEndereco(uf: string, cidade: string, logradouro: string): Promise<CEP[]> {
-    const response = await fetch(`${this.baseUrl}${uf}/${cidade}/${logradouro}/json/`);
+    const response = await fetch(`${this.baseUrl}${encodeURIComponent(uf)}/${encodeURIComponent(cidade)}/${encodeURIComponent(logradouro)}/json/`);
     if (response.status !== 200) {
       throw new APIRequestException(response.status, 'Endereço não encontrado');
     }
-    const data: CEP[] = await response.json();
+    const data: unknown = await response.json();
+    if (!Array.isArray(data) || !data.every(CEP.isValid)) {
+      throw new APIRequestException(response.status, 'Resposta de endereços inválida');
+    }
     return data.filter((cep) => {
       const cepExistente = this.salvaERetornaCEP(cep)
       if (cepExistente) {

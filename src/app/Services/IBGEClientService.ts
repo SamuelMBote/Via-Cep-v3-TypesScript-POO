@@ -5,6 +5,7 @@ import APIClientService from "./APIClientService";
 import type LocalStorageService from "./LocalStorageService";
 
 export default class IBGEClientService extends APIClientService {
+  private cidadesRequestId = 0;
   constructor(private localStorageService: LocalStorageService) {
     super('https://servicodados.ibge.gov.br/api/v1/localidades');
   }
@@ -21,13 +22,16 @@ export default class IBGEClientService extends APIClientService {
   }
 
   async getCidades(idUF: string): Promise<Array<ICidade>> {
+    const requestId = ++this.cidadesRequestId;
     this.localStorageService.removeCidades()
     const response = await fetch(`${this.baseUrl}/estados/${idUF}/municipios`);
     if (response.status !== 200) {
       throw new EmptyDataException('Erro ao buscar cidades');
     }
     const data = await response.json();
-    this.localStorageService.setItemCidades(data)
+    if (requestId === this.cidadesRequestId) {
+      this.localStorageService.setItemCidades(data)
+    }
     return data;
   }
 

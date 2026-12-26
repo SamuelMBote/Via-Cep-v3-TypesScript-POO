@@ -1,4 +1,4 @@
-import type CEP from "../Support/CEP"
+import CEP from "../Support/CEP"
 
 export default class LocalStorageService {
 
@@ -15,9 +15,23 @@ export default class LocalStorageService {
     window.localStorage.setItem('lista_ceps', JSON.stringify(data));
 
   }
-  getListaCEPs() {
+  getListaCEPs(): CEP[] {
     const listaLocal = localStorage.getItem('lista_ceps')
-    return listaLocal ? JSON.parse(listaLocal) as Array<CEP> : [] as Array<CEP>
+    if (!listaLocal) return [];
+    let lista: unknown;
+    try {
+      lista = JSON.parse(listaLocal);
+    } catch {
+      this.removeListaCEPs();
+      return [];
+    }
+    if (!Array.isArray(lista)) {
+      this.removeListaCEPs();
+      return [];
+    }
+    const cepsValidos = lista.filter(CEP.isValid);
+    if (cepsValidos.length !== lista.length) this.setItemListaCEP(cepsValidos);
+    return cepsValidos;
   }
   getEstados() {
     return localStorage.getItem('estados')

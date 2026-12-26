@@ -21,6 +21,7 @@ export default class SearchFormController {
   private atualizarBotao: ButtonForm = new ButtonForm('#atualizar')
   private radioTipo: RadioForm = new RadioForm('tipoBusca')
   private dataTable: Api<any> | null = null
+  private cidadesRequestId = 0;
   private containerBuscaPorEndereco: DivElement = new DivElement('#containerBuscaPorEndereco')
   private containerBuscaPorCEP: DivElement = new DivElement('#containerBuscaPorCEP')
 
@@ -37,9 +38,21 @@ export default class SearchFormController {
 
   }
   private async setCidadeSelectOption(ufId: string) {
+    const requestId = ++this.cidadesRequestId;
     this.cidadeSelect.clearOptions();
-    const cidades = await this.apiIBGE.getCidades(ufId);
-    this.cidadeSelect.setOptions(cidades.map(cidade => ({ value: cidade.id.toString(), text: cidade.nome })));
+    try {
+      const cidades = await this.apiIBGE.getCidades(ufId);
+      if (requestId !== this.cidadesRequestId) return;
+      this.cidadeSelect.setOptions(cidades.map(cidade => ({ value: cidade.id.toString(), text: cidade.nome })));
+    } catch (error) {
+      if (requestId !== this.cidadesRequestId) return;
+      console.error(error);
+      void Swal.fire({
+        title: 'Não foi possível carregar as cidades',
+        icon: 'error',
+        text: 'Selecione o estado novamente para tentar carregar as cidades.'
+      });
+    }
   }
 
   public getFiltroBuscaEndereco(): { uf: string, cidade: string, logradouro: string } {
@@ -200,7 +213,9 @@ export default class SearchFormController {
       this.limpaDataTableListaLocal()
     })
     this.atualizarBotao.addOnClick(() => {
-      console.log('atualizou')
+      const listaAtual = this.localStorageService.getListaCEPs();
+      this.dataTable?.clear();
+      this.dataTable?.rows.add(listaAtual).draw(false);
     })
     const listaAtual = this.localStorageService.getListaCEPs();
     const dataTableOptions = this.dataTableOptions(listaAtual)
